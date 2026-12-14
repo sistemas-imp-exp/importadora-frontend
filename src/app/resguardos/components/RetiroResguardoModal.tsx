@@ -7,11 +7,13 @@ import { obtenerMensajeError } from "../../../shared/utils/apiError";
 import SelectorLotesModal from "../../inventario/components/salidas/SelectorLotesModal";
 import { construirLotesDisponibles, type LoteDisponible } from "../../inventario/utils/lotesDisponibles";
 import { formatearPeso } from "../../inventario/utils/existencias";
-import type { CrearRetiroRequest, LineaResguardo, Resguardo } from "../interfaces/Resguardo";
+import type { CrearRetiroRequest, LineaResguardo, Resguardo, Retiro } from "../interfaces/Resguardo";
 import { obtenerLotesParaRetiro } from "../services/resguardos.service";
 
 interface Props {
     resguardo: Resguardo;
+    /** Con un retiro, el modal lo corrige en vez de registrar uno nuevo. */
+    retiro?: Retiro;
     onCerrar: () => void;
     onRegistrar: (retiro: CrearRetiroRequest) => Promise<void>;
 }
@@ -39,14 +41,21 @@ let contadorUid = 0;
  * UNA venta. Cada producto pendiente puede surtirse de cualquier lote del mismo
  * producto (otro proveedor si hace falta, según existencias).
  */
-function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
+function RetiroResguardoModal({ resguardo, retiro, onCerrar, onRegistrar }: Props) {
+    // Al corregir, lo que el propio retiro tomaba vuelve a contar como pendiente.
+    const propio = useMemo(() => {
+        const kilos: Record<number, number> = {};
+        for (const l of retiro?.lineas ?? []) kilos[l.retiro_de] = (kilos[l.retiro_de] ?? 0) + Number(l.kilos);
+        return kilos;
+    }, [retiro]);
+    const pendienteDe = (linea: LineaResguardo) => Number(linea.kilos_pendientes) + (propio[linea.id] ?? 0);
     const pendientes = useMemo(
-        () => resguardo.lineas.filter((l) => Number(l.kilos_pendientes) > 0),
-        [resguardo]
+        () => resguardo.lineas.filter((l) => Number(l.kilos_pendientes) + (propio[l.id] ?? 0) > 0),
+        [resguardo, propio]
     );
-    const [fecha, setFecha] = useState(hoyISO);
-    const [folio, setFolio] = useState("");
-    const [nota, setNota] = useState("");
+    const [fecha, setFecha] = useState(() => retiro?.fecha ?? hoyISO());
+    const [folio, setFolio] = useState(retiro?.folio_de_salida ?? "");
+    const [nota, setNota] = useState(retiro?.notas ?? "");
     const [entregas, setEntregas] = useState<Entrega[]>([]);
     const [lotes, setLotes] = useState<LoteDisponible[] | null>(null);
     const [eligiendoPara, setEligiendoPara] = useState<LineaResguardo | null>(null);
@@ -56,11 +65,27 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
     // Los lotes con existencia de los productos pendientes, una sola vez al abrir.
     useEffect(() => {
         let cancelado = false;
-        obtenerLotesParaRetiro([...new Set(pendientes.map((l) => l.producto_id))])
-            .then((datos) => { if (!cancelado) setLotes(construirLotesDisponibles(datos)); })
+        obtenerLotesParaRetiro([...new Set(pendientes.map((l) => l.producto_id))], retiro?.id)
+            .then((datos) => {
+                if (cancelado) return;
+                // Lo que el retiro ya tomaba de cada lote vuelve a estar disponible para él.
+                const reservado: Record<number, { cajas: number; kilos: number }> = {};
+                for (const l of retiro?.lineas ?? []) {
+                    const r = reservado[l.entrada_detalle] ?? { cajas: 0, kilos: 0 };
+                    reservado[l.entrada_detalle] = { cajas: r.cajas + l.cajas, kilos: r.kilos + Number(l.kilos) };
+                }
+                const disponibles = construirLotesDisponibles(datos, reservado);
+                setLotes(disponibles);
+                if (retiro) {
+                    setEntregas(retiro.lineas.flatMap((l) => {
+                        const lote = disponibles.find((d) => d.entradaDetalleId === l.entrada_detalle);
+                        return lote ? [{ uid: ++contadorUid, lineaId: l.retiro_de, lote, cajas: String(l.cajas), kilos: l.kilos }] : [];
+                    }));
+                }
+            })
             .catch((e) => { if (!cancelado) { setLotes([]); setError(obtenerMensajeError(e)); } });
         return () => { cancelado = true; };
-    }, [pendientes]);
+    }, [pendientes, retiro]);
 
     function asignado(lineaId: number): number {
         return entregas.filter((e) => e.lineaId === lineaId).reduce((acc, e) => acc + (Number(e.kilos) || 0), 0);
@@ -68,7 +93,7 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
 
     function agregar(linea: LineaResguardo, elegidos: LoteDisponible[]) {
         // Propone lo que falte de la línea, sin pasar de lo que tiene el lote.
-        let restante = Number(linea.kilos_pendientes) - asignado(linea.id);
+        let restante = pendienteDe(linea) - asignado(linea.id);
         const nuevas = elegidos.map((lote) => {
             const kilos = Math.max(0, Math.min(restante, Number(lote.kilosDisponibles)));
             restante -= kilos;
@@ -107,8 +132,8 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
             if (!(Number(e.kilos) > 0)) return `Captura los kilos que salen del lote ${e.lote.loteProveedor}.`;
         }
         for (const linea of pendientes) {
-            if (asignado(linea.id) > Number(linea.kilos_pendientes) + 1e-9) {
-                return `De ${linea.producto} solo quedan ${formatearKg(linea.kilos_pendientes)} kg en resguardo.`;
+            if (asignado(linea.id) > pendienteDe(linea) + 1e-9) {
+                return `De ${linea.producto} solo quedan ${formatearKg(pendienteDe(linea))} kg en resguardo.`;
             }
         }
         const porLote = new Map<number, { cajas: number; kilos: number; lote: LoteDisponible }>();
@@ -162,7 +187,7 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
                 onClose={onCerrar}
                 closeDisabled={guardando}
                 size="modal-xl"
-                title={`Registrar retiro · ${resguardo.cliente.nombre}`}
+                title={retiro ? `Corregir retiro ${retiro.folio_retiro} · ${resguardo.cliente.nombre}` : `Registrar retiro · ${resguardo.cliente.nombre}`}
             >
                 <p className="small text-body-secondary mb-3">
                     Venta <strong>{resguardo.folio_de_salida ?? "sin salida"}</strong> · nota <strong>{resguardo.notas}</strong>. El producto
@@ -191,14 +216,14 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
                 {pendientes.map((linea) => {
                     const deLinea = entregas.filter((e) => e.lineaId === linea.id);
                     const kilosAsignados = asignado(linea.id);
-                    const excedido = kilosAsignados > Number(linea.kilos_pendientes) + 1e-9;
+                    const excedido = kilosAsignados > pendienteDe(linea) + 1e-9;
                     return (
                         <section key={linea.id} className="border rounded p-2 mb-3">
                             <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
                                 <div>
                                     <span className="fw-semibold">{linea.producto}</span>
                                     <span className="small text-body-secondary ms-2">
-                                        Pendiente {formatearKg(linea.kilos_pendientes)} kg
+                                        Pendiente {formatearKg(pendienteDe(linea))} kg
                                     </span>
                                     <span className={`badge ms-2 border ${excedido ? "bg-danger-subtle text-danger-emphasis border-danger-subtle" : "text-bg-light"}`}>
                                         A entregar {formatearKg(kilosAsignados)} kg
@@ -274,10 +299,11 @@ function RetiroResguardoModal({ resguardo, onCerrar, onRegistrar }: Props) {
                         Cancelar
                     </button>
                     {guardando ? (
-                        <LoadingButton isLoading text="Registrando..." onClick={() => Promise.resolve()} />
+                        <LoadingButton isLoading text={retiro ? "Guardando..." : "Registrando..."} onClick={() => Promise.resolve()} />
                     ) : (
                         <button type="button" className="btn btn-primary" onClick={guardar}>
-                            <i className="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Registrar retiro
+                            <i className={`bi ${retiro ? "bi-save" : "bi-box-arrow-right"} me-1`} aria-hidden="true"></i>
+                            {retiro ? "Guardar cambios" : "Registrar retiro"}
                         </button>
                     )}
                 </div>

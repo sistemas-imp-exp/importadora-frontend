@@ -47,6 +47,18 @@ export async function editarRecibosEntrada(id: number, recibos: Record<number, s
     return data;
 }
 
+export interface DatosLoteLinea {
+    id: number;
+    lote_proveedor: string;
+    fecha_caducidad: string | null;
+}
+
+/** Lote del proveedor y caducidad por línea; vale aunque la entrada tenga salidas. */
+export async function editarDatosLoteEntrada(id: number, lineas: DatosLoteLinea[]): Promise<EntradaApi> {
+    const { data } = await api.patch<EntradaApi>(`${URL}${id}/datos-lote/`, { lineas });
+    return data;
+}
+
 export async function eliminarEntrada(id: number): Promise<void> {
     await api.delete(`${URL}${id}/`);
 }

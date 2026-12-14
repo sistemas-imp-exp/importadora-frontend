@@ -21,7 +21,7 @@ import LigarEntregaModal from "../components/LigarEntregaModal";
 import RetiroResguardoModal from "../components/RetiroResguardoModal";
 import type { CrearRetiroRequest, LigarEntregaRequest, Resguardo, Retiro } from "../interfaces/Resguardo";
 import {
-    cancelarRetiro, descargarResumenResguardos, ligarEntregas, obtenerClientesConResguardo, obtenerResguardos,
+    cancelarRetiro, descargarResguardos, descargarResumenResguardos, editarRetiro, ligarEntregas, obtenerClientesConResguardo, obtenerResguardos,
     obtenerResumenResguardos, registrarRetiro, type FiltrosResguardos,
 } from "../services/resguardos.service";
 
@@ -75,6 +75,7 @@ function ResguardosView({ area }: Props) {
     const [retirando, setRetirando] = useState<Resguardo | null>(null);
     const [ligando, setLigando] = useState<Resguardo | null>(null);
     const [cancelando, setCancelando] = useState<Retiro | null>(null);
+    const [corrigiendo, setCorrigiendo] = useState<{ resguardo: Resguardo; retiro: Retiro } | null>(null);
     const [procesando, setProcesando] = useState(false);
     // Pestaña: control por nota (con retiros) o resumen por cliente (hoja RESUMEN RESG.).
     const [vista, setVista] = useState<"control" | "resumen">("control");
@@ -98,7 +99,8 @@ function ResguardosView({ area }: Props) {
     async function descargarResumen(formato: "pdf" | "excel") {
         setDescargando(formato);
         try {
-            await descargarResumenResguardos(clienteId, formato);
+            if (vista === "resumen") await descargarResumenResguardos(clienteId, formato);
+            else await descargarResguardos({ estado, clienteId, busqueda }, formato);
         } catch (err) {
             mostrarToast("Error al descargar", obtenerMensajeError(err), "danger");
         } finally {
@@ -140,6 +142,18 @@ function ResguardosView({ area }: Props) {
         setRecarga((n) => n + 1);
     }
 
+    async function guardarCorreccion(datos: CrearRetiroRequest) {
+        if (!corrigiendo) return;
+        const corregido = await editarRetiro(corrigiendo.retiro.id, datos);
+        mostrarToast(
+            `Retiro ${corregido.folio_retiro} corregido`,
+            `Ahora entrega ${formatearKg(corregido.kilos)} kg. ${area === "INV" ? "Cartera" : "Inventario"} recibió el aviso.`,
+            "success",
+        );
+        setCorrigiendo(null);
+        setRecarga((n) => n + 1);
+    }
+
     async function guardarLiga(datos: LigarEntregaRequest) {
         const creado = await ligarEntregas(datos);
         mostrarToast(
@@ -157,7 +171,7 @@ function ResguardosView({ area }: Props) {
         try {
             await cancelarRetiro(cancelando.id);
             mostrarToast(
-                "Retiro cancelado",
+                "Retiro eliminado",
                 cancelando.entrega_ligada
                     ? `${cancelando.folio_retiro}: sus líneas regresan a la salida ${cancelando.folio_de_salida}.`
                     : `${cancelando.folio_retiro}: lo entregado vuelve a quedar pendiente.`,
@@ -312,6 +326,28 @@ function ResguardosView({ area }: Props) {
                         </div>
                         <PorPaginaSelect valor={porPagina} onChange={(v) => filtrar(() => setPorPagina(v))} />
                         <DensidadToggle valor={densidad} onChange={setDensidad} />
+                        <div className="btn-group btn-group-sm" role="group" aria-label="Descargar resguardos">
+                            <button type="button" className="btn btn-outline-success" disabled={descargando !== null}
+                                title="Descargar en Excel los resguardos con estos filtros (todas las páginas)"
+                                onClick={() => descargarResumen("excel")}>
+                                {descargando === "excel" ? (
+                                    <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                ) : (
+                                    <i className="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>
+                                )}
+                                Excel
+                            </button>
+                            <button type="button" className="btn btn-outline-danger" disabled={descargando !== null}
+                                title="Descargar en PDF los resguardos con estos filtros (todas las páginas)"
+                                onClick={() => descargarResumen("pdf")}>
+                                {descargando === "pdf" ? (
+                                    <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                ) : (
+                                    <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+                                )}
+                                PDF
+                            </button>
+                        </div>
                     </div>
 
                     {loading ? (
@@ -327,6 +363,7 @@ function ResguardosView({ area }: Props) {
                                     onRetirar={editable ? setRetirando : undefined}
                                     onLigar={editable ? setLigando : undefined}
                                     onCancelarRetiro={editable ? setCancelando : undefined}
+                                    onEditarRetiro={editable ? (resguardo, retiro) => setCorrigiendo({ resguardo, retiro }) : undefined}
                                 />
                             </div>
                             {rango}
@@ -342,6 +379,16 @@ function ResguardosView({ area }: Props) {
                     resguardo={retirando}
                     onCerrar={() => setRetirando(null)}
                     onRegistrar={guardarRetiro}
+                />
+            )}
+
+            {corrigiendo && (
+                <RetiroResguardoModal
+                    key={`corregir-${corrigiendo.retiro.id}`}
+                    resguardo={corrigiendo.resguardo}
+                    retiro={corrigiendo.retiro}
+                    onCerrar={() => setCorrigiendo(null)}
+                    onRegistrar={guardarCorreccion}
                 />
             )}
 
@@ -362,7 +409,7 @@ function ResguardosView({ area }: Props) {
             >
                 <div className="text-center">
                     <i className="bi bi-exclamation-triangle-fill text-warning fs-1" aria-hidden="true"></i>
-                    <h3 className="fs-5 fw-semibold">¿Cancelar el retiro {cancelando?.folio_retiro}?</h3>
+                    <h3 className="fs-5 fw-semibold">¿Eliminar el retiro {cancelando?.folio_retiro}?</h3>
                     <p className="small text-body-secondary mt-2">
                         {cancelando?.entrega_ligada ? (
                             <>

@@ -4,9 +4,10 @@ import TablaResponsive from "../../../../shared/components/TablaResponsive";
 interface ClientesTableProps {
     clientes: Cliente[];
     onEditar?: (cliente: Cliente) => void;
+    filtrando?: boolean;
 }
 
-function ClientesTable({ clientes, onEditar }: ClientesTableProps) {
+function ClientesTable({ clientes, onEditar, filtrando = false }: ClientesTableProps) {
     return (
         <TablaResponsive alturaMaxima="70vh">
             <table className="table tabla-datos">
@@ -21,7 +22,7 @@ function ClientesTable({ clientes, onEditar }: ClientesTableProps) {
                     {clientes.length === 0 ? (
                         <tr>
                             <td colSpan={onEditar ? 3 : 2} className="text-center text-body-secondary py-5">
-                                No hay clientes registrados.
+                                {filtrando ? "Ningún resultado coincide con la búsqueda." : "No hay clientes registrados."}
                             </td>
                         </tr>
                     ) : (

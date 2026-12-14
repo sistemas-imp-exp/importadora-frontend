@@ -1,5 +1,5 @@
 import PageHeader from "../../../../layouts/components/PageHeader";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { actualizarCliente, obtenerClientes, crearCliente } from "../../services/cliente.service";
 import type { Cliente } from "../../interfaces/clientes/Cliente";
 import ClientesTable from "../../components/clientes/ClientesTable";
@@ -10,6 +10,8 @@ import { obtenerMensajeError } from "../../../../shared/utils/apiError";
 import { useToastContext } from "../../../../shared/context/ToastProvider";
 import { useAuth } from "../../../../shared/hooks/useAuth";
 import AvisoSoloLectura from "../../../../shared/components/AvisoSoloLectura";
+import BuscadorTabla from "../../../../shared/components/BuscadorTabla";
+import { normalizarTexto } from "../../../../shared/utils/texto";
 
 function ClientesView() {
     const { puedeEditar } = useAuth();
@@ -21,6 +23,12 @@ function ClientesView() {
     const [clienteSeleccionado, setClienteSeleccionado] = useState<Cliente | null>(null);
 
     const { mostrarToast } = useToastContext();
+    const [busqueda, setBusqueda] = useState("");
+    const clientesFiltrados = useMemo(() => {
+        const texto = normalizarTexto(busqueda);
+        if (!texto) return clientes;
+        return clientes.filter((item) => normalizarTexto(item.nombre).includes(texto));
+    }, [clientes, busqueda]);
 
     useEffect(() => {
         cargar();
@@ -77,6 +85,7 @@ function ClientesView() {
                 <div className="card card-outline card-primary">
                     <div className="card-header d-flex flex-wrap gap-2 align-items-center">
                         <h3 className="card-title mb-0 me-auto">Lista de clientes</h3>
+                        <BuscadorTabla valor={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre..." />
                         {editable && (
                             <button
                                 className="btn btn-success"
@@ -100,7 +109,8 @@ function ClientesView() {
                             <SkeletonTable columnas={3} filas={5} />
                         ) : (
                             <ClientesTable
-                                clientes={clientes}
+                                clientes={clientesFiltrados}
+                                filtrando={busqueda.trim() !== ""}
                                 onEditar={editable ? (cliente) => {
                                     setClienteSeleccionado(cliente);
                                     setMostrarModal(true);

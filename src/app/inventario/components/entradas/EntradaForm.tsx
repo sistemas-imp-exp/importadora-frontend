@@ -98,7 +98,6 @@ function validarLineaCampos(linea: LineaForm, esInternacional: boolean): Partial
     if (!linea.proveedor_id) errores.proveedor_id = "Selecciona el proveedor.";
     if (!linea.factura.trim()) errores.factura = "La factura es obligatoria.";
     if (esInternacional && !linea.pedimento.trim()) errores.pedimento = "El pedimento es obligatorio en importación.";
-    if (!linea.lote_proveedor.trim()) errores.lote_proveedor = "El lote es obligatorio.";
     if (!linea.cajas || Number(linea.cajas) <= 0) errores.cajas = "Ingresa las cajas.";
     // Obligatorio: es lo que permite calcular cajas disponibles en Salidas a
     // partir de los kilos que queden del lote (ver Existencias/Salidas).
@@ -596,13 +595,13 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
                             </div>
                             <div className="col-6 col-md-3">
                                 <label className={CLASE_ETIQUETA} htmlFor="borrador-lote">
-                                    Lote <span className="text-danger">*</span>
+                                    Lote
                                 </label>
                                 <input
                                     key={`lote-${destello}`}
                                     id="borrador-lote"
                                     className={`form-control form-control-sm ${erroresLinea.lote_proveedor ? "is-invalid" : ""} ${claseHeredado("lote_proveedor")}`}
-                                    placeholder="Ej. L-0982-A"
+                                    placeholder="Ej. L-0982-A (opcional)"
                                     title={tituloHeredado("lote_proveedor", "Mismo lote")}
                                     value={borrador.lote_proveedor}
                                     onChange={(e) => actualizarBorrador({ lote_proveedor: e.target.value })}
@@ -779,7 +778,7 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
                                                     </td>
                                                 )}
                                                 <td className="text-wrap fw-semibold">{nombreProducto(linea.producto_id)}</td>
-                                                <td className="text-wrap">{linea.lote_proveedor}</td>
+                                                <td className="text-wrap">{linea.lote_proveedor || "—"}</td>
                                                 <td className="text-wrap">{nombreCamara(linea.camara)}</td>
                                                 <td className="text-end">{linea.cajas}</td>
                                                 <td className="text-end">{linea.peso_por_caja ? formatearPeso(Number(linea.peso_por_caja)) : "—"}</td>

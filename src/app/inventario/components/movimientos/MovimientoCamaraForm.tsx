@@ -18,7 +18,7 @@ interface MovimientoCamaraFormProps {
 function formVacio() {
     return {
         entrada_detalle_origen: "" as number | "", camara_destino: "" as number | "", fecha: "", cajas: "", total_kilos: "",
-        recibo_destino: "",
+        recibo_destino: "", folio_salida: "",
     };
 }
 
@@ -89,6 +89,7 @@ function MovimientoCamaraForm({ camaras, existencias, onGuardar }: MovimientoCam
             cajas: Number(form.cajas),
             total_kilos: Number(form.total_kilos),
             ...(form.recibo_destino.trim() ? { recibo_destino: form.recibo_destino.trim() } : {}),
+            ...(form.folio_salida.trim() ? { folio_salida: form.folio_salida.trim() } : {}),
         };
 
         setIsLoading(true);
@@ -111,7 +112,7 @@ function MovimientoCamaraForm({ camaras, existencias, onGuardar }: MovimientoCam
             <form onSubmit={guardar}>
                 <div className="card-body">
                     <div className="row g-2 align-items-end">
-                        <div className="col-12 col-md-3">
+                        <div className="col-12 col-md-2">
                             <label className="form-label small fw-bold">Lote de origen <span className="text-danger">*</span></label>
                             <button
                                 type="button"
@@ -140,7 +141,7 @@ function MovimientoCamaraForm({ camaras, existencias, onGuardar }: MovimientoCam
                                     ))}
                             </select>
                         </div>
-                        <div className="col-12 col-sm-6 col-md-2">
+                        <div className="col-12 col-sm-6 col-md-1">
                             <label className="form-label small fw-bold">Fecha <span className="text-danger">*</span></label>
                             <input
                                 type="date"
@@ -165,6 +166,18 @@ function MovimientoCamaraForm({ camaras, existencias, onGuardar }: MovimientoCam
                                 className="form-control form-control-sm text-end"
                                 value={form.total_kilos}
                                 onChange={(valor) => actualizar({ total_kilos: valor })}
+                            />
+                        </div>
+                        <div className="col-12 col-sm-6 col-md-2">
+                            <label className="form-label small fw-bold" htmlFor="movimiento-folio">Folio de salida</label>
+                            <input
+                                id="movimiento-folio"
+                                className="form-control form-control-sm text-uppercase"
+                                maxLength={30}
+                                placeholder="SI…"
+                                title="Número de salida del papel de la cámara de origen. Se puede capturar después."
+                                value={form.folio_salida}
+                                onChange={(e) => actualizar({ folio_salida: e.target.value })}
                             />
                         </div>
                         <div className="col-12 col-sm-6 col-md-2">

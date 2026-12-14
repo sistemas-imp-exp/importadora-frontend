@@ -5,6 +5,7 @@ import { formatearFechaNumerica } from "../../../../shared/utils/fechas";
 import { loteCoincide, type LoteDisponible } from "../../utils/lotesDisponibles";
 import { formatearPeso } from "../../utils/existencias";
 import { formatearKg } from "../../../../shared/utils/numeros";
+import EtiquetaEmpresa from "./EtiquetaEmpresa";
 
 interface SelectorLotesModalProps {
     show: boolean;
@@ -96,7 +97,7 @@ function SelectorLotesModal({
                             <th>Recibo</th>
                             <th>Producto</th>
                             <th className="text-end" title="Peso por caja: distingue el mismo producto en otra presentación">Peso/caja</th>
-                            <th>Lote</th>
+                            <th>Lote · empresa</th>
                             <th>Cámara</th>
                             <th>Proveedor</th>
                             <th className="text-end">Cajas disp.</th>
@@ -144,7 +145,10 @@ function SelectorLotesModal({
                                             )}
                                         </td>
                                         <td className="text-end fw-semibold text-nowrap">{formatearPeso(Number(lote.pesoPorCaja))} kg</td>
-                                        <td className="text-wrap small">{lote.loteProveedor}</td>
+                                        <td className="text-wrap small">
+                                            {lote.loteProveedor}
+                                            {lote.empresaNombre && <div><EtiquetaEmpresa nombre={lote.empresaNombre} /></div>}
+                                        </td>
                                         <td className="text-wrap small">{lote.camaraNombre}</td>
                                         <td className="text-wrap small">{lote.proveedorNombre}</td>
                                         <td className="text-end fw-bold">{lote.cajasDisponibles}</td>

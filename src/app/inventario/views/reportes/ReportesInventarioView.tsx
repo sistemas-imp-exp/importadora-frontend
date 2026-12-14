@@ -39,8 +39,12 @@ const SIN_FILTROS_PRODUCTO = { presentaciones: [], tallas: [], tipos: [], catego
 // casillas seguidas hace una sola petición.
 const ESPERA_CONSULTA_MS = 500;
 
-// El backend suma FRIGARSA, NAVECAP, BASAL 4, BASAL 7, MEXIDELI y ARCOSA como una sola cámara.
-const RESUMEN_MEXICO = "mexico";
+// Resúmenes que el backend suma como una sola cámara (inventario/reporte_camaras.py).
+const RESUMENES = [
+    { value: "general", label: "Resumen de todas las cámaras" },
+    { value: "mexico", label: "Resumen cámaras de México" },
+    { value: "remains", label: "Resumen Remains 3, 5 y 8" },
+];
 
 type FiltrosGuardados = Omit<FiltrosReporteCamaras, "fecha">;
 
@@ -132,7 +136,7 @@ function ReportesInventarioView() {
                 setFiltros((actual) => {
                     const limpios = {
                         ...actual,
-                        camaraId: actual.camaraId === RESUMEN_MEXICO || datosCamaras.some((c) => String(c.id) === actual.camaraId)
+                        camaraId: RESUMENES.some((r) => r.value === actual.camaraId) || datosCamaras.some((c) => String(c.id) === actual.camaraId)
                             ? actual.camaraId : "",
                         empresaId: datosEmpresas.some((e) => String(e.id) === actual.empresaId) ? actual.empresaId : "",
                         tallas: actual.tallas.filter(existe(tallas)),
@@ -263,7 +267,9 @@ function ReportesInventarioView() {
                                     onChange={(e) => cambiar({ camaraId: e.target.value })}
                                 >
                                     <option value="">Todas (una por página)</option>
-                                    <option value={RESUMEN_MEXICO}>Resumen cámaras de México</option>
+                                    {RESUMENES.map((r) => (
+                                        <option key={r.value} value={r.value}>{r.label}</option>
+                                    ))}
                                     {camaras.map((c) => (
                                         <option key={c.id} value={c.id}>{c.nombre}</option>
                                     ))}

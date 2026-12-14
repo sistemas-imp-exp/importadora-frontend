@@ -24,6 +24,8 @@ export interface MovimientoCamaraApi {
     // Lo que queda hoy en destino de lo movido (ya descontadas sus salidas).
     cajas_disponibles_destino: number;
     kilos_disponibles_destino: string;
+    /** Número de salida del papel de la cámara; vacío si no se capturó. */
+    folio_salida: string;
     creado_por: User | null;
 }
 
@@ -35,4 +37,6 @@ export interface CrearMovimientoCamaraRequest {
     total_kilos: number;
     /** Opcional: sin él, la mercancía conserva el recibo de origen. */
     recibo_destino?: string;
+    /** Opcional: número de salida del papel de la cámara de origen. */
+    folio_salida?: string;
 }

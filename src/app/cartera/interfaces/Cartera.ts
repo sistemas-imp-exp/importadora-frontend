@@ -87,7 +87,7 @@ interface MovimientoCartera {
     motivo_cancelacion: string;
 }
 
-export type TipoPago = "T" | "E" | "A" | "AA" | "N";
+export type TipoPago = "T" | "E" | "A" | "AA" | "N" | "O";
 
 export const TIPOS_PAGO: { value: TipoPago; label: string; corto: string }[] = [
     { value: "T", label: "Transferencia", corto: "T" },
@@ -95,6 +95,7 @@ export const TIPOS_PAGO: { value: TipoPago; label: string; corto: string }[] = [
     { value: "A", label: "Efectivo a Tesorería", corto: "A" },
     { value: "AA", label: "Efectivo Arriaga / Mapastepec", corto: "AA" },
     { value: "N", label: "Descuento de nómina", corto: "N" },
+    { value: "O", label: "Depósito a otra cuenta", corto: "O" },
 ];
 
 export interface IngresoTesoreria {

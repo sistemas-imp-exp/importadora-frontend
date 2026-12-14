@@ -4,9 +4,10 @@ import TablaResponsive from "../../../../shared/components/TablaResponsive";
 interface ProveedoresTableProps {
     proveedores: Proveedor[];
     onEditar?: (proveedor: Proveedor) => void;
+    filtrando?: boolean;
 }
 
-function ProveedoresTable({ proveedores, onEditar }: ProveedoresTableProps) {
+function ProveedoresTable({ proveedores, onEditar, filtrando = false }: ProveedoresTableProps) {
     return (
         <TablaResponsive alturaMaxima="70vh">
             <table className="table tabla-datos">
@@ -21,7 +22,7 @@ function ProveedoresTable({ proveedores, onEditar }: ProveedoresTableProps) {
                     {proveedores.length === 0 ? (
                         <tr>
                             <td colSpan={onEditar ? 3 : 2} className="text-center text-body-secondary py-5">
-                                No hay proveedores registrados.
+                                {filtrando ? "Ningún resultado coincide con la búsqueda." : "No hay proveedores registrados."}
                             </td>
                         </tr>
                     ) : (
