@@ -1,5 +1,5 @@
 import PageHeader from "../../../../layouts/components/PageHeader";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { actualizarProveedor, obtenerProveedores, crearProveedor } from "../../services/proveedor.service";
 import type { Proveedor } from "../../interfaces/proveedores/Proveedor";
 import ProveedoresTable from "../../components/proveedores/ProveedoresTable";
@@ -10,6 +10,8 @@ import { obtenerMensajeError } from "../../../../shared/utils/apiError";
 import { useToastContext } from "../../../../shared/context/ToastProvider";
 import { useAuth } from "../../../../shared/hooks/useAuth";
 import AvisoSoloLectura from "../../../../shared/components/AvisoSoloLectura";
+import BuscadorTabla from "../../../../shared/components/BuscadorTabla";
+import { normalizarTexto } from "../../../../shared/utils/texto";
 
 function ProveedoresView() {
     const { puedeEditar } = useAuth();
@@ -21,6 +23,12 @@ function ProveedoresView() {
     const [proveedorSeleccionado, setProveedorSeleccionado] = useState<Proveedor | null>(null);
 
     const { mostrarToast } = useToastContext();
+    const [busqueda, setBusqueda] = useState("");
+    const proveedoresFiltrados = useMemo(() => {
+        const texto = normalizarTexto(busqueda);
+        if (!texto) return proveedores;
+        return proveedores.filter((item) => normalizarTexto(item.nombre).includes(texto));
+    }, [proveedores, busqueda]);
 
     useEffect(() => {
         cargar();
@@ -77,6 +85,7 @@ function ProveedoresView() {
                 <div className="card card-outline card-primary">
                     <div className="card-header d-flex flex-wrap gap-2 align-items-center">
                         <h3 className="card-title mb-0 me-auto">Lista de proveedores</h3>
+                        <BuscadorTabla valor={busqueda} onChange={setBusqueda} placeholder="Buscar por nombre..." />
                         {editable && (
                             <button
                                 className="btn btn-success"
@@ -100,7 +109,8 @@ function ProveedoresView() {
                             <SkeletonTable columnas={3} filas={5} />
                         ) : (
                             <ProveedoresTable
-                                proveedores={proveedores}
+                                proveedores={proveedoresFiltrados}
+                                filtrando={busqueda.trim() !== ""}
                                 onEditar={editable ? (proveedor) => {
                                     setProveedorSeleccionado(proveedor);
                                     setMostrarModal(true);

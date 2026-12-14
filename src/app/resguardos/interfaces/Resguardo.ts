@@ -11,6 +11,7 @@ export interface LineaResguardo {
 
 export interface LineaRetiro {
     retiro_de: number;
+    entrada_detalle: number;
     producto: string;
     lote_proveedor: string;
     proveedor: string;

@@ -70,7 +70,7 @@ function DetalleEntrada({ detalles, nombreCamara }: { detalles: EntradaDetalleAp
                                 {d.pedimento && <div className="small text-body-secondary">Ped. {d.pedimento}</div>}
                             </td>
                             <td className="text-nowrap fw-semibold">{d.producto.talla} {d.producto.tipo}</td>
-                            <td className="text-nowrap">{d.lote_proveedor}</td>
+                            <td className="text-nowrap">{d.lote_proveedor || "—"}</td>
                             <td className="text-nowrap">{nombreCamara(d.camara)}</td>
                             <td className="text-nowrap">{d.lote_general_codigo ?? "—"}</td>
                             <td className="num">{d.cajas.toLocaleString("es-MX")}</td>
@@ -223,9 +223,8 @@ function EntradasTable({ entradas, camaras, densidad, onEditar, onEliminar, onEd
                                                     <>
                                                         <BotonAccionFila
                                                             icono="bi-receipt"
-                                                            etiqueta={`Editar recibo de ingreso de la entrada ${entrada.id}`}
+                                                            etiqueta={`Recibo, lote y caducidad de la entrada ${entrada.id}`}
                                                             onClick={() => onEditarRecibos(entrada)}
-                                                            motivoBloqueo={entrada.detalles.some((d) => d.camara !== null) ? null : "Sin líneas en cámara: no lleva recibo de ingreso"}
                                                         />{" "}
                                                     </>
                                                 )}

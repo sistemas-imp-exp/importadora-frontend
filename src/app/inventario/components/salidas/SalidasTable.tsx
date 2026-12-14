@@ -14,6 +14,8 @@ interface SalidasTableProps {
     // (folio, cliente, nota), solo se muestran las líneas que coinciden.
     busqueda?: string;
     densidad: DensidadTabla;
+    // Hay más salidas en otras páginas: los totales son solo de esta.
+    variasPaginas?: boolean;
     onEditar?: (salida: SalidaApi) => void;
     onEliminar?: (salida: SalidaApi) => void;
 }
@@ -73,7 +75,7 @@ function Marcas({ salida, d }: { salida: SalidaApi; d: SalidaDetalleApi }) {
  * cámara, recibo y lote del proveedor, folio, cliente, notas, cajas, kilos, precio, venta y factura),
  * en el mismo orden y con renglones rayados. Sin desplegar.
  */
-function SalidasTable({ salidas, camaras, busqueda = "", densidad, onEditar, onEliminar }: SalidasTableProps) {
+function SalidasTable({ salidas, camaras, busqueda = "", densidad, variasPaginas = false, onEditar, onEliminar }: SalidasTableProps) {
     function nombreCamara(id: number | null): string {
         if (!id) return "—";
         return camaras.find((c) => c.id === id)?.nombre ?? "—";
@@ -83,6 +85,14 @@ function SalidasTable({ salidas, camaras, busqueda = "", densidad, onEditar, onE
     // pero sin cliente real — no pertenecen a esta lista de ventas.
     const reales = salidas.filter((s) => s.cliente !== null);
     const columnas = onEditar ? COLUMNAS : COLUMNAS - 1;
+
+    // Totales de lo que se ve (p. ej. al buscar una nota o folio). Un retiro de
+    // resguardo no suma venta: ya se cobró en la venta original.
+    const filas = reales.flatMap((salida) => lineasVisibles(salida, busqueda).map((d) => ({ salida, d })));
+    const totalCajas = filas.reduce((suma, { d }) => suma + d.cajas, 0);
+    const totalKilos = filas.reduce((suma, { d }) => suma + Number(d.total_kilos), 0);
+    const totalVenta = filas.reduce(
+        (suma, { salida, d }) => suma + (salida.folio_retiro ? 0 : Number(d.total_venta || 0)), 0);
 
     return (
         <TablaResponsive alturaMaxima="70vh">
@@ -176,6 +186,24 @@ function SalidasTable({ salidas, camaras, busqueda = "", densidad, onEditar, onE
                         })
                     )}
                 </tbody>
+                {filas.length > 0 && (
+                    <tfoot>
+                        <tr>
+                            <td colSpan={11} className="fw-bold">
+                                {variasPaginas ? "Total de esta página" : "Total"}
+                                <span className="fw-normal text-body-secondary ms-2">
+                                    {filas.length.toLocaleString("es-MX")} {filas.length === 1 ? "línea" : "líneas"}
+                                </span>
+                            </td>
+                            <td className="num fw-bold">{totalCajas.toLocaleString("es-MX")}</td>
+                            <td className="num fw-bold">{formatearKg(totalKilos)}</td>
+                            <td></td>
+                            <td className="num fw-bold">{`$${numero(totalVenta)}`}</td>
+                            <td></td>
+                            {onEditar && <td className="fija-der"></td>}
+                        </tr>
+                    </tfoot>
+                )}
             </table>
         </TablaResponsive>
     );

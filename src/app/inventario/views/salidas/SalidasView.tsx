@@ -245,6 +245,7 @@ function SalidasView() {
                                     camaras={camaras}
                                     busqueda={busquedaCargada}
                                     densidad={densidad}
+                                    variasPaginas={total > porPagina}
                                     onEditar={editable ? setSalidaEditando : undefined}
                                     onEliminar={editable ? setSalidaEliminar : undefined}
                                 />

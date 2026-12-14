@@ -3,7 +3,7 @@ import Modal from "../../../../shared/components/Modal";
 import { useToastContext } from "../../../../shared/context/ToastProvider";
 import { obtenerMensajeError } from "../../../../shared/utils/apiError";
 import type { MovimientoCamaraApi } from "../../interfaces/movimientos/MovimientoCamara";
-import { editarReciboMovimiento } from "../../services/movimientoCamara.service";
+import { editarFolioMovimiento, editarReciboMovimiento } from "../../services/movimientoCamara.service";
 
 interface EditarReciboMovimientoModalProps {
     movimiento: MovimientoCamaraApi;
@@ -21,14 +21,22 @@ function EditarReciboMovimientoModal({ movimiento, camaraDestino, onCerrar, onGu
     const { mostrarToast } = useToastContext();
     const inicial = movimiento.recibo_destino_propio ? movimiento.recibo_destino : "";
     const [recibo, setRecibo] = useState(inicial);
+    const [folio, setFolio] = useState(movimiento.folio_salida);
+    const cambioRecibo = recibo.trim().toUpperCase() !== inicial;
+    const cambioFolio = folio.trim().toUpperCase() !== movimiento.folio_salida;
     const [guardando, setGuardando] = useState(false);
 
     async function guardar(e: React.FormEvent) {
         e.preventDefault();
         setGuardando(true);
         try {
-            await editarReciboMovimiento(movimiento.id, recibo);
-            mostrarToast("Recibo guardado", "El cambio quedó registrado en Auditoría de entradas.", "success");
+            if (cambioFolio) await editarFolioMovimiento(movimiento.id, folio);
+            if (cambioRecibo) await editarReciboMovimiento(movimiento.id, recibo);
+            mostrarToast(
+                "Cambios guardados",
+                cambioRecibo ? "El cambio de recibo quedó registrado en Auditoría de entradas." : "Folio de salida actualizado.",
+                "success",
+            );
             onGuardado();
         } catch (err) {
             mostrarToast("Error al guardar", obtenerMensajeError(err), "danger");
@@ -38,7 +46,7 @@ function EditarReciboMovimientoModal({ movimiento, camaraDestino, onCerrar, onGu
     }
 
     return (
-        <Modal title="Recibo de ingreso en destino" show onClose={onCerrar} closeDisabled={guardando}>
+        <Modal title="Folio de salida y recibo en destino" show onClose={onCerrar} closeDisabled={guardando}>
             <form onSubmit={guardar}>
                 <p className="small mb-2">
                     <span className="fw-semibold">{movimiento.lote_origen}</span>
@@ -48,6 +56,16 @@ function EditarReciboMovimientoModal({ movimiento, camaraDestino, onCerrar, onGu
                 <p className="small text-body-secondary">
                     Recibo en la cámara de origen: <span className="fw-semibold">{movimiento.recibo_origen || "—"}</span>. No cambia.
                 </p>
+                <label className="form-label small fw-bold" htmlFor="folio-salida">Folio de salida</label>
+                <input
+                    id="folio-salida"
+                    className="form-control form-control-sm text-uppercase mb-3"
+                    placeholder="SI…"
+                    maxLength={30}
+                    value={folio}
+                    onChange={(e) => setFolio(e.target.value)}
+                    autoFocus
+                />
                 <label className="form-label small fw-bold" htmlFor="recibo-destino">Recibo en destino</label>
                 <input
                     id="recibo-destino"
@@ -56,7 +74,6 @@ function EditarReciboMovimientoModal({ movimiento, camaraDestino, onCerrar, onGu
                     maxLength={30}
                     value={recibo}
                     onChange={(e) => setRecibo(e.target.value)}
-                    autoFocus
                 />
                 <div className="form-text">Si lo dejas vacío, se muestra el recibo de origen.</div>
                 <div className="d-flex justify-content-end gap-2 mt-3">
@@ -66,10 +83,10 @@ function EditarReciboMovimientoModal({ movimiento, camaraDestino, onCerrar, onGu
                     <button
                         type="submit"
                         className="btn btn-primary btn-sm"
-                        disabled={guardando || recibo.trim().toUpperCase() === inicial}
+                        disabled={guardando || (!cambioRecibo && !cambioFolio)}
                     >
                         {guardando && <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>}
-                        Guardar recibo
+                        Guardar
                     </button>
                 </div>
             </form>

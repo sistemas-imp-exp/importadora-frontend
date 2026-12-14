@@ -12,6 +12,7 @@ interface Props {
     onRetirar?: (resguardo: Resguardo) => void;
     onLigar?: (resguardo: Resguardo) => void;
     onCancelarRetiro?: (retiro: Retiro) => void;
+    onEditarRetiro?: (resguardo: Resguardo, retiro: Retiro) => void;
 }
 
 const COLUMNAS = 13;
@@ -38,7 +39,7 @@ function entregasDe(resguardo: Resguardo, linea: LineaResguardo): Entrega[] {
  * debajo cada salida que se ha llevado (fecha, salida de cámara, nota del papel
  * y kilos). Columnas en el mismo orden que el Excel.
  */
-function ResguardosTabla({ resguardos, densidad, onRetirar, onLigar, onCancelarRetiro }: Props) {
+function ResguardosTabla({ resguardos, densidad, onRetirar, onLigar, onCancelarRetiro, onEditarRetiro }: Props) {
     const conAcciones = Boolean(onRetirar);
     const columnas = conAcciones ? COLUMNAS : COLUMNAS - 1;
 
@@ -73,7 +74,8 @@ function ResguardosTabla({ resguardos, densidad, onRetirar, onLigar, onCancelarR
                     </tbody>
                 ) : (
                     resguardos.map((r) => <GrupoVenta key={r.id} resguardo={r} conAcciones={conAcciones}
-                        onRetirar={onRetirar} onLigar={onLigar} onCancelarRetiro={onCancelarRetiro} />)
+                        onRetirar={onRetirar} onLigar={onLigar} onCancelarRetiro={onCancelarRetiro}
+                        onEditarRetiro={onEditarRetiro} />)
                 )}
             </table>
         </TablaResponsive>
@@ -85,7 +87,7 @@ interface GrupoProps extends Omit<Props, "resguardos" | "densidad"> {
     conAcciones: boolean;
 }
 
-function GrupoVenta({ resguardo: r, conAcciones, onRetirar, onLigar, onCancelarRetiro }: GrupoProps) {
+function GrupoVenta({ resguardo: r, conAcciones, onRetirar, onLigar, onCancelarRetiro, onEditarRetiro }: GrupoProps) {
     const pendiente = r.estado === "pendiente";
     // Un retiro con varios productos aparece en varios bloques: se cancela desde el primero.
     const retirosConBoton = new Set<number>();
@@ -166,14 +168,26 @@ function GrupoVenta({ resguardo: r, conAcciones, onRetirar, onLigar, onCancelarR
                                     )}
                                 </td>
                                 {conAcciones && (
-                                    <td className="fija-der text-end">
+                                    <td className="fija-der text-end text-nowrap">
                                         {conBoton && (
-                                            <BotonAccionFila
-                                                icono="bi-x-circle"
-                                                etiqueta={`Cancelar retiro ${retiro.folio_retiro}`}
-                                                variante="danger"
-                                                onClick={() => onCancelarRetiro?.(retiro)}
-                                            />
+                                            <>
+                                                {onEditarRetiro && (
+                                                    <BotonAccionFila
+                                                        icono="bi-pencil"
+                                                        etiqueta={`Editar retiro ${retiro.folio_retiro}`}
+                                                        motivoBloqueo={retiro.entrega_ligada
+                                                            ? "Entrega ligada desde Salidas: corrígela allá o elimina el retiro."
+                                                            : undefined}
+                                                        onClick={() => onEditarRetiro(r, retiro)}
+                                                    />
+                                                )}{" "}
+                                                <BotonAccionFila
+                                                    icono="bi-trash"
+                                                    etiqueta={`Eliminar retiro ${retiro.folio_retiro}`}
+                                                    variante="danger"
+                                                    onClick={() => onCancelarRetiro?.(retiro)}
+                                                />
+                                            </>
                                         )}
                                     </td>
                                 )}

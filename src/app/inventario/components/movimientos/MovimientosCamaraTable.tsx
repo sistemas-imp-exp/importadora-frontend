@@ -11,7 +11,7 @@ import { formatearKg } from "../../../../shared/utils/numeros";
 interface MovimientosCamaraTableProps {
     movimientos: MovimientoCamaraApi[];
     camaras: Camara[];
-    /** Recibo en destino; solo con edición en Inventario. */
+    /** Folio de salida y recibo en destino; solo con edición en Inventario. */
     onEditarRecibo?: (movimiento: MovimientoCamaraApi) => void;
 }
 
@@ -19,7 +19,7 @@ interface MovimientosCamaraTableProps {
 const [FIJA_FECHA, FIJA_LOTE] = columnasFijas(["6.5rem", "14rem"]);
 
 function MovimientosCamaraTable({ movimientos, camaras, onEditarRecibo }: MovimientosCamaraTableProps) {
-    const columnas = onEditarRecibo ? 14 : 13;
+    const columnas = onEditarRecibo ? 15 : 14;
 
     function nombreCamara(id: number): string {
         return camaras.find((c) => c.id === id)?.nombre ?? "—";
@@ -32,6 +32,7 @@ function MovimientosCamaraTable({ movimientos, camaras, onEditarRecibo }: Movimi
                     <tr>
                         <th className="fija-izq" style={FIJA_FECHA}>Fecha</th>
                         <th className="fija-izq fija-izq-borde" style={FIJA_LOTE}>Lote</th>
+                        <th>Folio de salida</th>
                         <th>Traslado</th>
                         <th className="num">Cajas</th>
                         <th className="num">Kilos</th>
@@ -61,6 +62,9 @@ function MovimientosCamaraTable({ movimientos, camaras, onEditarRecibo }: Movimi
                                 </td>
                                 <td className="fija-izq fija-izq-borde truncar fw-semibold" style={FIJA_LOTE} title={movimiento.lote_origen}>
                                     {movimiento.lote_origen || "—"}
+                                </td>
+                                <td className="text-nowrap fw-semibold">
+                                    {movimiento.folio_salida || <span className="text-body-secondary fw-normal">Sin folio</span>}
                                 </td>
                                 <td className="text-nowrap">
                                     {nombreCamara(movimiento.camara_origen)}
@@ -97,7 +101,7 @@ function MovimientosCamaraTable({ movimientos, camaras, onEditarRecibo }: Movimi
                                     <td className="fija-der text-end">
                                         <BotonAccionFila
                                             icono="bi-receipt"
-                                            etiqueta={`Editar recibo en destino del movimiento ${movimiento.id}`}
+                                            etiqueta={`Editar folio de salida y recibo en destino del movimiento ${movimiento.id}`}
                                             onClick={() => onEditarRecibo(movimiento)}
                                         />
                                     </td>

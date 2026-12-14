@@ -15,6 +15,7 @@ export interface LoteDisponible {
     kilosDisponibles: string;
     precioVentaPlaneado: string | null;
     proveedorNombre: string;
+    empresaNombre: string;
     factura: string;
     recibo: string;
     fechaCaducidad: string | null;
@@ -56,6 +57,7 @@ export function construirLotesDisponibles(
                 : item.kilos_disponibles,
             precioVentaPlaneado: item.precio_venta_planeado,
             proveedorNombre: item.proveedor_nombre,
+            empresaNombre: item.empresa_nombre === "—" ? "" : item.empresa_nombre,
             factura: item.factura === "—" ? "" : item.factura,
             recibo: item.recibo_ingreso === "—" ? "" : item.recibo_ingreso,
             fechaCaducidad: item.fecha_caducidad,
@@ -75,6 +77,7 @@ export function loteCoincide(lote: LoteDisponible, termino: string): boolean {
         lote.tipo.toLowerCase().includes(t) ||
         lote.proveedorNombre.toLowerCase().includes(t) ||
         lote.camaraNombre.toLowerCase().includes(t) ||
+        lote.empresaNombre.toLowerCase().includes(t) ||
         // Peso por caja sin ceros de relleno ("9.072", "20"): distingue el mismo producto en otra presentación.
         String(Number(lote.pesoPorCaja)).includes(t)
     );

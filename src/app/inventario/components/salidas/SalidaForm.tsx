@@ -8,6 +8,7 @@ import type { ExistenciaApi } from "../../interfaces/existencias/Existencia";
 import type { Cliente } from "../../interfaces/clientes/Cliente";
 import { formatearDinero, formatearPeso } from "../../utils/existencias";
 import { formatearKg } from "../../../../shared/utils/numeros";
+import EtiquetaEmpresa from "./EtiquetaEmpresa";
 
 interface SalidaFormProps {
     clientes: Cliente[];
@@ -446,6 +447,12 @@ function SalidaForm({ clientes, existencias, salida, onGuardar, onCancelar }: Sa
                                                             {lote?.recibo ? `Recibo ${lote.recibo} · ` : ""}
                                                             lote {lote?.loteProveedor ?? "—"}
                                                         </div>
+                                                        {lote && (
+                                                            <div className="text-body-secondary">
+                                                                {lote.proveedorNombre}
+                                                                {lote.empresaNombre && <> <EtiquetaEmpresa nombre={lote.empresaNombre} /></>}
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="text-wrap fw-semibold">
                                                         {lote ? lote.productoNombre : "—"}

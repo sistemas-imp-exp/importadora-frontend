@@ -29,9 +29,10 @@ export async function obtenerClientesConResguardo(): Promise<{ id: number; nombr
 }
 
 /** Lotes con existencia de esos productos: de dónde se puede entregar un retiro. */
-export async function obtenerLotesParaRetiro(productos: number[]): Promise<ExistenciaApi[]> {
+export async function obtenerLotesParaRetiro(productos: number[], retiroId?: number): Promise<ExistenciaApi[]> {
     const params = new URLSearchParams();
     for (const id of productos) params.append("producto", String(id));
+    if (retiroId) params.set("retiro", String(retiroId));
     const { data } = await api.get<ExistenciaApi[]>(`${URL}lotes/`, { params });
     return data;
 }
@@ -52,8 +53,35 @@ export async function ligarEntregas(datos: LigarEntregaRequest): Promise<Retiro>
     return data;
 }
 
+/** Corrige un retiro (mismo cuerpo que al registrarlo); conserva su folio RES. */
+export async function editarRetiro(id: number, retiro: CrearRetiroRequest): Promise<Retiro> {
+    const { data } = await api.put<Retiro>(`${URL}retiros/${id}/`, retiro);
+    return data;
+}
+
 export async function cancelarRetiro(id: number): Promise<void> {
     await api.delete(`${URL}retiros/${id}/`);
+}
+
+export interface FiltrosArchivoResguardos {
+    estado: FiltrosResguardos["estado"];
+    clienteId: number | "";
+    busqueda: string;
+}
+
+/** Control por nota (con sus filtros, sin paginar) en Excel o PDF. */
+export async function descargarResguardos(filtros: FiltrosArchivoResguardos, formato: "pdf" | "excel"): Promise<void> {
+    const params = new URLSearchParams();
+    params.set("estado", filtros.estado);
+    if (filtros.clienteId) params.set("cliente", String(filtros.clienteId));
+    if (filtros.busqueda.trim()) params.set("busqueda", filtros.busqueda.trim());
+    const pdf = formato === "pdf";
+    await descargarBlob(
+        `${URL}${formato}/`,
+        pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        `resguardos.${pdf ? "pdf" : "xlsx"}`,
+        params,
+    );
 }
 
 function parametrosResumen(clienteId: number | ""): URLSearchParams {
