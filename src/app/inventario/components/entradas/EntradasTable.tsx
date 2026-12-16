@@ -19,6 +19,8 @@ interface EntradasTableProps {
     onEliminar?: (entrada: EntradaApi) => void;
     /** Recibo de ingreso por línea: disponible aunque la entrada ya tenga salidas. */
     onEditarRecibos?: (entrada: EntradaApi) => void;
+    /** Entrada con salidas: abre la corrección completa (solo supervisor de Inventario). */
+    onCorregir?: (entrada: EntradaApi) => void;
 }
 
 const [FIJA_EXPANDIR, FIJA_FECHA, FIJA_PROVEEDOR] = columnasFijas(["2.5rem", "6.5rem", "13rem"]);
@@ -92,7 +94,7 @@ function DetalleEntrada({ detalles, nombreCamara }: { detalles: EntradaDetalleAp
     );
 }
 
-function EntradasTable({ entradas, camaras, densidad, onEditar, onEliminar, onEditarRecibos }: EntradasTableProps) {
+function EntradasTable({ entradas, camaras, densidad, onEditar, onEliminar, onEditarRecibos, onCorregir }: EntradasTableProps) {
     function nombreCamara(id: number | null): string {
         if (!id) return "Venta directa";
         return camaras.find((c) => c.id === id)?.nombre ?? "—";
@@ -210,7 +212,7 @@ function EntradasTable({ entradas, camaras, densidad, onEditar, onEliminar, onEd
                                                 {conSalidas && (
                                                     <span
                                                         className="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"
-                                                        title="Ya tiene salidas o traslados: no se puede editar ni eliminar."
+                                                        title="Ya tiene salidas o traslados: se corrige con la corrección completa (supervisor de Inventario)."
                                                     >
                                                         <i className="bi bi-lock-fill me-1" aria-hidden="true"></i>Con salidas
                                                     </span>
@@ -228,12 +230,20 @@ function EntradasTable({ entradas, camaras, densidad, onEditar, onEliminar, onEd
                                                         />{" "}
                                                     </>
                                                 )}
-                                                <BotonAccionFila
-                                                    icono="bi-pencil"
-                                                    etiqueta={`Editar entrada ${entrada.id}`}
-                                                    onClick={() => onEditar?.(entrada)}
-                                                    motivoBloqueo={conSalidas ? "Ya tiene salidas: el recibo se edita con el botón de recibo; lo demás solo un superusuario desde Auditoría de entradas" : null}
-                                                />{" "}
+                                                {conSalidas ? (
+                                                    <BotonAccionFila
+                                                        icono="bi-pencil-square"
+                                                        etiqueta={`Corregir entrada ${entrada.id} y sus salidas`}
+                                                        onClick={() => onCorregir?.(entrada)}
+                                                        motivoBloqueo={onCorregir ? null : "Ya tiene salidas: solo un supervisor de Inventario puede corregirla"}
+                                                    />
+                                                ) : (
+                                                    <BotonAccionFila
+                                                        icono="bi-pencil"
+                                                        etiqueta={`Editar entrada ${entrada.id}`}
+                                                        onClick={() => onEditar?.(entrada)}
+                                                    />
+                                                )}{" "}
                                                 <BotonAccionFila
                                                     icono="bi-trash"
                                                     etiqueta={`Eliminar entrada ${entrada.id}`}

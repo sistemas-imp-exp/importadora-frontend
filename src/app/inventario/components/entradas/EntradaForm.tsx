@@ -19,6 +19,12 @@ interface EntradaFormProps {
     entrada?: EntradaApi | null;
     onGuardar: (entrada: CrearEntradaRequest) => Promise<void>;
     onCancelar?: () => void;
+    /**
+     * Paso 1 de "Corregir entrada" (entrada con salidas): no guarda, entrega el
+     * borrador para revisar las salidas; sin el recibo de ingreso, que se cambia
+     * con su propio botón.
+     */
+    modoCorreccion?: boolean;
 }
 
 interface LineaForm {
@@ -149,7 +155,7 @@ function borradorTieneDatos(linea: LineaForm): boolean {
     );
 }
 
-function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGuardar, onCancelar }: EntradaFormProps) {
+function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGuardar, onCancelar, modoCorreccion = false }: EntradaFormProps) {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // El estado arranca desde `entrada`; para cambiar de registro el padre
@@ -394,7 +400,7 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
         setIsLoading(true);
         try {
             await onGuardar(payload);
-            if (!entrada) {
+            if (!entrada && !modoCorreccion) {
                 // La empresa y el tipo se conservan: las capturas seguidas suelen ser iguales.
                 setCabecera({ ...cabeceraVacia(), empresa_id: empresaId, es_internacional: cabecera.es_internacional });
                 setLineas([]);
@@ -417,7 +423,9 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
         <div className={`card card-outline mb-3 ${entrada ? "card-warning" : "card-primary"}`}>
             <div className="card-header">
                 <h3 className="card-title fs-6 fw-bold m-0">
-                    {entrada ? `Editando entrada #${entrada.id}` : "Registrar entrada"}
+                    {modoCorreccion
+                        ? `Paso 1 · Corrige la entrada #${entrada?.id ?? ""} con los datos buenos del almacén`
+                        : entrada ? `Editando entrada #${entrada.id}` : "Registrar entrada"}
                 </h3>
             </div>
 
@@ -488,7 +496,7 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
                                 />
                                 {erroresCabecera.fecha && <div className="invalid-feedback d-block">{erroresCabecera.fecha}</div>}
                             </div>
-                            <div className="col-12 col-sm-6 col-xl-3">
+                            {!modoCorreccion && <div className="col-12 col-sm-6 col-xl-3">
                                 <label className={CLASE_ETIQUETA} htmlFor="entrada-recibo">
                                     Recibo de ingreso
                                     <i
@@ -504,7 +512,7 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
                                     value={cabecera.recibo_ingreso}
                                     onChange={(e) => actualizarCabecera({ recibo_ingreso: e.target.value })}
                                 />
-                            </div>
+                            </div>}
                         </div>
                     </section>
 
@@ -849,11 +857,15 @@ function EntradaForm({ empresas, proveedores, camaras, productos, entrada, onGua
                 <div className="card-footer d-flex justify-content-end gap-2">
                     {entrada && onCancelar && (
                         <button type="button" className="btn btn-outline-secondary" onClick={onCancelar}>
-                            Cancelar edición
+                            {modoCorreccion ? "Cancelar corrección" : "Cancelar edición"}
                         </button>
                     )}
                     {isLoading ? (
-                        <LoadingButton isLoading={isLoading} text="Guardando..." onClick={() => Promise.resolve()} />
+                        <LoadingButton isLoading={isLoading} text={modoCorreccion ? "Revisando..." : "Guardando..."} onClick={() => Promise.resolve()} />
+                    ) : modoCorreccion ? (
+                        <button type="submit" className="btn btn-primary">
+                            Siguiente: revisar salidas <i className="bi bi-arrow-right ms-1"></i>
+                        </button>
                     ) : (
                         <button type="submit" className="btn btn-primary">
                             <i className="bi bi-save me-1"></i> {entrada ? "Guardar cambios" : "Registrar entrada"}

@@ -1,5 +1,6 @@
 import PageHeader from "../../../../layouts/components/PageHeader";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { actualizarEntrada, crearEntrada, descargarEntradasExcel, eliminarEntrada, obtenerEntradas } from "../../services/entrada.service";
 import { obtenerEmpresas } from "../../services/empresa.service";
 import { obtenerProveedores } from "../../services/proveedor.service";
@@ -29,6 +30,9 @@ import AvisoSoloLectura from "../../../../shared/components/AvisoSoloLectura";
 function EntradasView() {
     const { puedeEditar } = useAuth();
     const editable = puedeEditar("INV");
+    // Corregir una entrada con salidas (y sus salidas) es del supervisor de Inventario.
+    const puedeCorregir = editable && puedeEditar("INVSUP");
+    const navigate = useNavigate();
     const [entradas, setEntradas] = useState<EntradaApi[]>([]);
     const [empresas, setEmpresas] = useState<Empresa[]>([]);
     const [proveedores, setProveedores] = useState<Proveedor[]>([]);
@@ -204,6 +208,7 @@ function EntradasView() {
                                     onEditar={editable ? setEntradaEditando : undefined}
                                     onEliminar={editable ? setEntradaEliminar : undefined}
                                     onEditarRecibos={editable ? setEntradaRecibos : undefined}
+                                    onCorregir={puedeCorregir ? (e) => navigate(`/inventario/entradas/${e.id}/corregir`) : undefined}
                                 />
                             </div>
 
