@@ -1,6 +1,7 @@
 import api from "../../../shared/api/client";
 import { descargarBlob } from "../../../shared/utils/descargarArchivo";
 import type { EntradaApi, CrearEntradaRequest } from "../interfaces/entradas/Entrada";
+import type { CorreccionRequest, EstadoCorreccionApi, ResumenCorreccion } from "../interfaces/entradas/Correccion";
 import type { RespuestaPaginada, ParamsPaginados } from "../../../shared/interfaces/Paginado";
 import { construirParams } from "../../../shared/interfaces/Paginado";
 
@@ -56,6 +57,18 @@ export interface DatosLoteLinea {
 /** Lote del proveedor y caducidad por línea; vale aunque la entrada tenga salidas. */
 export async function editarDatosLoteEntrada(id: number, lineas: DatosLoteLinea[]): Promise<EntradaApi> {
     const { data } = await api.patch<EntradaApi>(`${URL}${id}/datos-lote/`, { lineas });
+    return data;
+}
+
+/** La entrada con sus salidas, retiros y traslados, para corregirla aunque ya tenga salidas. */
+export async function obtenerCorreccionEntrada(id: number): Promise<EstadoCorreccionApi> {
+    const { data } = await api.get<EstadoCorreccionApi>(`${URL}${id}/correccion/`);
+    return data;
+}
+
+/** `confirmar: false` es la vista previa: el backend hace todo, devuelve el resumen y no guarda. */
+export async function enviarCorreccionEntrada(id: number, cuerpo: CorreccionRequest): Promise<ResumenCorreccion> {
+    const { data } = await api.post<ResumenCorreccion>(`${URL}${id}/correccion/`, cuerpo);
     return data;
 }
 

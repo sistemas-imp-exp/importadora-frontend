@@ -5,6 +5,7 @@ import ProveedoresView from "./views/proveedores/ProveedoresView";
 import ClientesView from "./views/clientes/ClientesView";
 import ProductosView from "./views/productos/ProductosView";
 import EntradasView from "./views/entradas/EntradasView";
+import CorregirEntradaView from "./views/entradas/CorregirEntradaView";
 import SalidasView from "./views/salidas/SalidasView";
 import MovimientosCamaraView from "./views/movimientos/MovimientosCamaraView";
 import ExistenciasView from "./views/existencias/ExistenciasView";
@@ -23,6 +24,7 @@ export const inventarioRoutes = (
         <Route path="/inventario/clientes" element={<ClientesView />} />
         <Route path="/inventario/productos" element={<ProductosView />} />
         <Route path="/inventario/entradas" element={<EntradasView />} />
+        <Route path="/inventario/entradas/:id/corregir" element={<CorregirEntradaView />} />
         <Route path="/inventario/salidas" element={<SalidasView />} />
         <Route path="/inventario/movimientos-camara" element={<MovimientosCamaraView />} />
         <Route path="/inventario/resguardos" element={<ResguardosView area="INV" />} />
